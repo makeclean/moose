@@ -28,19 +28,11 @@
   []
 []
 
-[FunctorMaterials]
-  [ic_mat]
-    type = MFEMGenericFunctorVectorMaterial
-    prop_names = 'U0'
-    prop_values = '{1.0 2.0 0.0 4.5}'
-  []
-[]
-
 [ICs]
   [U_ic]
-    type = MFEMVectorIC
+    type = MFEMCNSInitialCondition
     variable = U
-    vector_coefficient = U0
+    state = '1.0 2.0 0.0 4.5'
   []
 []
 
@@ -77,7 +69,7 @@
   [probe]
     type = MFEMVariablePointValueSampler
     variables = 'U'
-    points = '0.5 0.25 0'
+    points = '0.55 0.20 0'
   []
 []
 

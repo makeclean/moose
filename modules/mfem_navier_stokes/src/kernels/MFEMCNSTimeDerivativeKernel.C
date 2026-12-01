@@ -33,7 +33,10 @@ MFEMCNSTimeDerivativeKernel::MFEMCNSTimeDerivativeKernel(const InputParameters &
 mfem::BilinearFormIntegrator *
 MFEMCNSTimeDerivativeKernel::createBFIntegrator()
 {
-  return new mfem::VectorMassIntegrator();
+  auto * integ = new mfem::VectorMassIntegrator();
+  const int vdim = getMFEMProblem().getGridFunction(_test_var_name)->FESpace()->GetVDim();
+  integ->SetVDim(vdim);
+  return integ;
 }
 
 #endif
