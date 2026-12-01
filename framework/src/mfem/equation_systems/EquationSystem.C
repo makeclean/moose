@@ -831,9 +831,13 @@ EquationSystem::ApplyBlockNLFIntegrators(std::optional<mfem::real_t> scale_facto
       _bnlf = std::make_shared<mfem::ParBlockNonlinearForm>(fespaces);
 
       mfem::Array<mfem::Array<int> *> ess_tdofs(_ess_tdof_lists.size());
+      mfem::Array<mfem::Vector *> rhs_ptrs(_ess_tdof_lists.size());
       for (const auto i : index_range(_ess_tdof_lists))
+      {
         ess_tdofs[i] = &_ess_tdof_lists.at(i);
-      _bnlf->SetEssentialTrueDofs(ess_tdofs);
+        rhs_ptrs[i] = nullptr;
+      }
+      _bnlf->SetEssentialTrueDofs(ess_tdofs, rhs_ptrs);
     }
     _has_block_nlf = true;
     _non_linear = true;
