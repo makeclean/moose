@@ -30,7 +30,10 @@ EquationSystem::DeleteHBlocks()
     for (const auto j : make_range(_h_blocks.NumCols()))
     {
       if (_jacobian_blocks.NumRows() && _jacobian_blocks(i, j) == _h_blocks(i, j))
+      {
         _jacobian_blocks(i, j) = nullptr;
+        _owns_jacobian_block(i, j) = false;
+      }
       delete _h_blocks(i, j);
     }
   _h_blocks.DeleteAll();
@@ -41,9 +44,10 @@ EquationSystem::DeleteJacobianBlocks()
 {
   for (const auto i : make_range(_jacobian_blocks.NumRows()))
     for (const auto j : make_range(_jacobian_blocks.NumCols()))
-      if (!_h_blocks.NumRows() || _jacobian_blocks(i, j) != _h_blocks(i, j))
+      if (_owns_jacobian_block.NumRows() && _owns_jacobian_block(i, j))
         delete _jacobian_blocks(i, j);
   _jacobian_blocks.DeleteAll();
+  _owns_jacobian_block.DeleteAll();
 }
 
 bool
@@ -96,6 +100,11 @@ EquationSystem::AddKernel(std::shared_ptr<MFEMKernel> kernel)
   const auto & test_var_name = kernel->getTestVariableName();
   AddCoupledVariableNameIfMissing(trial_var_name);
   AddTestVariableNameIfMissing(test_var_name);
+  for (const auto & extra_var : kernel->getCoupledVariableNames())
+  {
+    AddCoupledVariableNameIfMissing(extra_var);
+    AddTestVariableNameIfMissing(extra_var);
+  }
   // Register new kernels map if not present for the test variable
   if (!_kernels_map.Has(test_var_name))
   {
@@ -119,6 +128,11 @@ EquationSystem::AddIntegratedBC(std::shared_ptr<MFEMIntegratedBC> bc)
   const auto & test_var_name = bc->getTestVariableName();
   AddCoupledVariableNameIfMissing(trial_var_name);
   AddTestVariableNameIfMissing(test_var_name);
+  for (const auto & extra_var : bc->getCoupledVariableNames())
+  {
+    AddCoupledVariableNameIfMissing(extra_var);
+    AddTestVariableNameIfMissing(extra_var);
+  }
   // Register new integrated bc map if not present for the test variable
   if (!_integrated_bc_map.Has(test_var_name))
   {
@@ -449,34 +463,84 @@ EquationSystem::ComputeNonlinearResidual(const mfem::Vector & sol, mfem::Vector 
     nlf->AddMult(block_solution.GetBlock(i), block_residual.GetBlock(i));
     block_residual.GetBlock(i).SyncAliasMemory(block_residual);
   }
+
+  if (_has_block_nlf && _bnlf)
+  {
+    mfem::Vector bnlf_residual(residual.Size());
+    bnlf_residual = 0.0;
+    _bnlf->Mult(sol, bnlf_residual);
+    residual += bnlf_residual;
+  }
 }
 
 void
 EquationSystem::FormJacobianMatrix(const mfem::Vector & u)
 {
   DeleteJacobianBlocks();
-  _jacobian_blocks.SetSize(_test_var_names.size(), _trial_var_names.size());
+  const auto nrows = _test_var_names.size();
+  const auto ncols = _trial_var_names.size();
+  _jacobian_blocks.SetSize(nrows, ncols);
   _jacobian_blocks = nullptr;
+  _owns_jacobian_block.SetSize(nrows, ncols);
+  _owns_jacobian_block = false;
 
   const mfem::BlockVector update_vector(const_cast<mfem::Vector &>(u), _block_true_offsets);
+  mfem::BlockOperator * bnlf_grad =
+      (_has_block_nlf && _bnlf) ? &_bnlf->GetGradient(update_vector) : nullptr;
+
   for (const auto i : index_range(_test_var_names))
   {
-    auto test_var_name = _test_var_names.at(i);
-    if (_nlfs.Has(test_var_name))
-    {
-      auto nlf = _nlfs.Get(test_var_name);
-      mfem::HypreParMatrix * nlf_jac =
-          dynamic_cast<mfem::HypreParMatrix *>(&nlf->GetGradient(update_vector.GetBlock(i)));
-      mooseAssert(nlf_jac,
-                  "Jacobian contribution of nonlinear form associated with " + test_var_name +
-                      " is not castable into a HypreParMatrix");
-      _jacobian_blocks(i, i) = mfem::ParAdd(_h_blocks(i, i), nlf_jac);
-    }
-    else
-      _jacobian_blocks(i, i) = _h_blocks(i, i);
+    const auto & test_var_name = _test_var_names.at(i);
     for (const auto j : index_range(_trial_var_names))
-      if (i != j) // nlf->GetGradient only contributes to on-diagonal blocks
-        _jacobian_blocks(i, j) = _h_blocks(i, j);
+    {
+      const mfem::HypreParMatrix * block = _h_blocks(i, j);
+      bool owns = false;
+
+      if (i == j && _nlfs.Has(test_var_name))
+      {
+        auto nlf = _nlfs.Get(test_var_name);
+        mfem::HypreParMatrix * nlf_jac =
+            dynamic_cast<mfem::HypreParMatrix *>(&nlf->GetGradient(update_vector.GetBlock(i)));
+        mooseAssert(nlf_jac,
+                    "Jacobian contribution of nonlinear form associated with " + test_var_name +
+                        " is not castable into a HypreParMatrix");
+        if (block)
+        {
+          auto * sum = mfem::ParAdd(block, nlf_jac);
+          block = sum;
+          owns = true;
+        }
+        else
+        {
+          block = nlf_jac;
+          owns = false;
+        }
+      }
+
+      if (bnlf_grad && !bnlf_grad->IsZeroBlock(i, j))
+      {
+        auto * bnlf_ij = dynamic_cast<mfem::HypreParMatrix *>(&bnlf_grad->GetBlock(i, j));
+        mooseAssert(bnlf_ij,
+                    "Block nonlinear form Jacobian block (" + std::to_string(i) + ", " +
+                        std::to_string(j) + ") is not castable into a HypreParMatrix");
+        if (block)
+        {
+          auto * sum = mfem::ParAdd(block, bnlf_ij);
+          if (owns)
+            delete block;
+          block = sum;
+          owns = true;
+        }
+        else
+        {
+          block = bnlf_ij;
+          owns = false;
+        }
+      }
+
+      _jacobian_blocks(i, j) = block;
+      _owns_jacobian_block(i, j) = owns;
+    }
   }
   // Create monolithic matrix
   _jacobian.Reset(mfem::HypreParMatrixFromBlocks(_jacobian_blocks));
@@ -555,6 +619,8 @@ EquationSystem::BuildNonlinearForms()
     ApplyDomainNLFIntegrators(test_var_name, nlf, _kernels_map, std::nullopt);
     ApplyBoundaryNLFIntegrators(test_var_name, nlf, _integrated_bc_map, std::nullopt);
   }
+
+  ApplyBlockNLFIntegrators(std::nullopt);
 }
 
 void
@@ -677,7 +743,8 @@ EquationSystem::ApplyDomainNLFIntegrators(
           _non_linear = true;
           if (scale_factor.has_value())
             integ = new NLScaleIntegrator(integ, scale_factor.value(), true);
-          kernel->isSubdomainRestricted()
+          kernel->isDGKernel() ? form->AddInteriorFaceIntegrator(std::move(integ))
+          : kernel->isSubdomainRestricted()
               ? form->AddDomainIntegrator(std::move(integ), kernel->getSubdomainMarkers())
               : form->AddDomainIntegrator(std::move(integ));
         }
@@ -739,9 +806,65 @@ EquationSystem::ApplyBoundaryNLFIntegrators(
           _non_linear = true;
           if (scale_factor.has_value())
             integ = new NLScaleIntegrator(integ, scale_factor.value(), true);
-          bc->isBoundaryRestricted()
+          bc->isDGBC() ? bc->isBoundaryRestricted()
+                             ? form->AddBdrFaceIntegrator(std::move(integ), bc->getBoundaryMarkers())
+                             : form->AddBdrFaceIntegrator(std::move(integ))
+          : bc->isBoundaryRestricted()
               ? form->AddBoundaryIntegrator(std::move(integ), bc->getBoundaryMarkers())
               : form->AddBoundaryIntegrator(std::move(integ));
+        }
+}
+
+void
+EquationSystem::ApplyBlockNLFIntegrators(std::optional<mfem::real_t> scale_factor)
+{
+  _has_block_nlf = false;
+  _bnlf.reset();
+
+  auto ensure_bnlf = [&]()
+  {
+    if (!_bnlf)
+    {
+      mfem::Array<mfem::ParFiniteElementSpace *> fespaces(_test_pfespaces.size());
+      for (const auto i : index_range(_test_pfespaces))
+        fespaces[i] = _test_pfespaces.at(i);
+      _bnlf = std::make_shared<mfem::ParBlockNonlinearForm>(fespaces);
+
+      mfem::Array<mfem::Array<int> *> ess_tdofs(_ess_tdof_lists.size());
+      for (const auto i : index_range(_ess_tdof_lists))
+        ess_tdofs[i] = &_ess_tdof_lists.at(i);
+      _bnlf->SetEssentialTrueDofs(ess_tdofs);
+    }
+    _has_block_nlf = true;
+    _non_linear = true;
+  };
+
+  for (const auto & [test_var_name, trial_map] : _kernels_map)
+    for (const auto & [trial_var_name, kernels] : *trial_map)
+      for (auto & kernel : *kernels)
+        if (auto * integ = kernel->createBlockNLIntegrator(_trial_var_names))
+        {
+          ensure_bnlf();
+          if (scale_factor.has_value())
+            integ = new BlockNLScaleIntegrator(integ, scale_factor.value(), true);
+          if (kernel->isDGKernel())
+            _bnlf->AddInteriorFaceIntegrator(integ);
+          else
+            _bnlf->AddDomainIntegrator(integ);
+        }
+
+  for (const auto & [test_var_name, trial_map] : _integrated_bc_map)
+    for (const auto & [trial_var_name, bcs] : *trial_map)
+      for (auto & bc : *bcs)
+        if (auto * integ = bc->createBlockNLIntegrator(_trial_var_names))
+        {
+          ensure_bnlf();
+          if (scale_factor.has_value())
+            integ = new BlockNLScaleIntegrator(integ, scale_factor.value(), true);
+          if (bc->isBoundaryRestricted())
+            _bnlf->AddBdrFaceIntegrator(integ, bc->getBoundaryMarkers());
+          else
+            _bnlf->AddBdrFaceIntegrator(integ);
         }
 }
 

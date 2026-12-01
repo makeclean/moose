@@ -22,6 +22,7 @@
 #include "MFEMMixedBilinearFormKernel.h"
 #include "ScaleIntegrator.h"
 #include "NLScaleIntegrator.h"
+#include "BlockNLScaleIntegrator.h"
 
 namespace Moose::MFEM
 {
@@ -102,6 +103,24 @@ public:
 
   /// Getter for block true offsets associated with the EquationSystem operator
   const mfem::Array<int> & GetBlockOffsets() const { return _block_true_offsets; }
+
+  /// Access assembled linear system block matrices (LEGACY assembly)
+  const mfem::Array2D<const mfem::HypreParMatrix *> & GetHBlocks() const { return _h_blocks; }
+
+  /// Access assembled Jacobian block matrices (LEGACY assembly)
+  const mfem::Array2D<const mfem::HypreParMatrix *> & GetJacobianBlocks() const
+  {
+    return _jacobian_blocks;
+  }
+
+  /// @returns Whether Jacobian block matrices have been assembled
+  bool HasJacobianBlocks() const { return _jacobian_blocks.NumRows() > 0; }
+
+  /// Access test finite element spaces in equation-system block order
+  const std::vector<mfem::ParFiniteElementSpace *> & GetTestFESpaces() const
+  {
+    return _test_pfespaces;
+  }
 
   /**
    * @returns a reference to the MFEM ParBilinearForm corresponding to test_var_name
@@ -304,6 +323,12 @@ protected:
           integrated_bc_map,
       std::optional<mfem::real_t> scale_factor = std::nullopt);
 
+  /**
+   * Apply coupled multi-variable BlockNonlinearFormIntegrators from kernels and integrated BCs
+   * to the shared ParBlockNonlinearForm.
+   */
+  void ApplyBlockNLFIntegrators(std::optional<mfem::real_t> scale_factor = std::nullopt);
+
   /// Names of all trial variables of kernels and boundary conditions
   /// added to this EquationSystem.
   std::vector<std::string> _coupled_var_names;
@@ -327,6 +352,9 @@ protected:
   NamedFieldsMap<mfem::ParLinearForm> _lfs;
   NamedFieldsMap<mfem::ParNonlinearForm> _nlfs;
   NamedFieldsMap<NamedFieldsMap<mfem::ParMixedBilinearForm>> _mblfs; // named according to trial var
+  /// Coupled multi-variable block nonlinear form (created on demand when block integrators exist)
+  std::shared_ptr<mfem::ParBlockNonlinearForm> _bnlf;
+  bool _has_block_nlf = false;
 
   /// Gridfunctions holding essential constraints from Dirichlet BCs
   std::vector<std::unique_ptr<mfem::ParGridFunction>> _var_ess_constraints;
@@ -334,6 +362,7 @@ protected:
   std::vector<mfem::Array<int>> _ess_bdr_markers;
 
   mfem::Array2D<const mfem::HypreParMatrix *> _h_blocks, _jacobian_blocks;
+  mfem::Array2D<bool> _owns_jacobian_block;
   /// Arrays to store kernels to act on each component of weak form.
   /// Named according to test and trial variables.
   NamedFieldsMap<NamedFieldsMap<std::vector<std::shared_ptr<MFEMKernel>>>> _kernels_map;

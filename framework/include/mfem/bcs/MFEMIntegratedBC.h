@@ -27,6 +27,18 @@ public:
   /// Create MFEM non-linear integrator to apply to the LHS of the weak form. Ownership managed by the caller.
   virtual mfem::NonlinearFormIntegrator * createNLIntegrator() { return nullptr; };
 
+  /// Create MFEM block nonlinear integrator acting on multiple trial/test variables.
+  /// Ownership managed by the caller.
+  virtual mfem::BlockNonlinearFormIntegrator * createBlockNLIntegrator() { return nullptr; }
+  virtual mfem::BlockNonlinearFormIntegrator *
+  createBlockNLIntegrator(const std::vector<std::string> & /*trial_var_names*/)
+  {
+    return createBlockNLIntegrator();
+  }
+
+  /// Additional coupled variable names required by a block nonlinear BC
+  virtual std::vector<VariableName> getCoupledVariableNames() const { return {}; }
+
   /// Create MFEM integrator to apply to the LHS of the weak form. Ownership managed by the caller.
   virtual mfem::BilinearFormIntegrator * createBFIntegrator() { return nullptr; };
 

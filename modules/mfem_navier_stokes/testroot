@@ -1,0 +1,3 @@
+app_name = mfem_navier_stokes
+allow_warnings = false
+allow_unused = false
