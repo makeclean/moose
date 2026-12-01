@@ -120,7 +120,7 @@ TEST(MFEMCFDBlockAssemblyTest, StokesTaylorHoodBlockLowerTriangularSolve)
   fgmres.Mult(rhs, sol);
 
   EXPECT_TRUE(fgmres.GetConverged());
-  EXPECT_LT(fgmres.GetFinalNorm() / std::max(rhs.Norml2(), 1e-14), 1e-8);
+  EXPECT_LT(fgmres.GetFinalNorm() / std::max(fgmres.GetInitialNorm(), 1e-14), 1e-8);
 }
 
 #endif
