@@ -156,7 +156,6 @@ MFEMINSAction::act()
     {
       auto td = _factory.getValidParams("MFEMINSTimeDerivativeKernel");
       td.set<VariableName>("variable") = u_name;
-      td.set<VariableName>("trial_variable") = "d" + u_name + "_dt";
       td.set<MFEMScalarCoefficientName>("density") = rho;
       problem.addKernel("MFEMINSTimeDerivativeKernel", _name + "_time_deriv", td);
     }

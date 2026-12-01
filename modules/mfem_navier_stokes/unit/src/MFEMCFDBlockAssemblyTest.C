@@ -22,6 +22,7 @@ using libMesh::make_range;
 
 TEST(MFEMCFDBlockAssemblyTest, StokesTaylorHoodBlockLowerTriangularSolve)
 {
+  mfem::Hypre::Init();
   mfem::Mesh serial_mesh = mfem::Mesh::MakeCartesian2D(4, 4, mfem::Element::QUADRILATERAL);
   mfem::ParMesh pmesh(MPI_COMM_WORLD, serial_mesh);
 

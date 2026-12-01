@@ -24,6 +24,10 @@ public:
   MFEMCNSTimeDerivativeKernel(const InputParameters & parameters);
 
   mfem::BilinearFormIntegrator * createBFIntegrator() override;
+  const VariableName & getTrialVariableName() const override { return _var_dot_name; }
+
+protected:
+  const VariableName _var_dot_name;
 };
 
 #endif

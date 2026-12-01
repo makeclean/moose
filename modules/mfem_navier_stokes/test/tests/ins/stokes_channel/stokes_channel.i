@@ -4,9 +4,7 @@
     dim = 2
     nx = 8
     ny = 4
-    xmin = 0.0
     xmax = 2.0
-    ymin = 0.0
     ymax = 1.0
   []
 []
@@ -42,7 +40,7 @@
 [Functions]
   [inlet_vel]
     type = ParsedVectorFunction
-    expression_x = '4.0 * y * (1.0 - y)'
+    expression_x = 'if(x < 1e-6, 4.0 * y * (1.0 - y), 0.0)'
     expression_y = '0.0'
   []
 []
@@ -67,15 +65,10 @@
 []
 
 [BCs]
-  [walls]
-    type = MFEMINSNoSlipBC
-    variable = velocity
-    boundary = 'bottom top'
-  []
-  [inlet]
+  [inlet_and_walls]
     type = MFEMINSInflowBC
     variable = velocity
-    boundary = 'left'
+    boundary = 'left bottom top'
     velocity = inlet_vel
   []
   [outlet]
@@ -94,12 +87,13 @@
   [schur_p]
     type = MFEMSchurComplementPreconditioner
     schur_type = mass_matrix
-    velocity_block = 0
-    pressure_block = 1
+    velocity_variable = velocity
+    pressure_variable = pressure
     viscosity = 1.0
   []
   [block_prec]
     type = MFEMBlockLowerTriangularPreconditioner
+    variables = 'velocity pressure'
     blocks = 'amg_u schur_p'
   []
   [fgmres]
@@ -108,7 +102,7 @@
     l_tol = 1e-10
     l_max_its = 200
     kdim = 50
-    print_level = 1
+    print_level = 0
   []
 []
 

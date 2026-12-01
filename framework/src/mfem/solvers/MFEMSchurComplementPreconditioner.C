@@ -69,6 +69,10 @@ MFEMSchurComplementPreconditioner::validParams()
       "velocity_block", 0, "Block index of the primary (velocity) variable.");
   params.addParam<unsigned int>(
       "pressure_block", 1, "Block index of the saddle-point (pressure) variable.");
+  params.addParam<VariableName>(
+      "velocity_variable", "", "Optional velocity variable name (overrides velocity_block).");
+  params.addParam<VariableName>(
+      "pressure_variable", "", "Optional pressure variable name (overrides pressure_block).");
   params.addParam<MFEMScalarCoefficientName>(
       "viscosity",
       "Optional viscosity scalar coefficient used to scale the pressure mass matrix.");
@@ -88,6 +92,8 @@ MFEMSchurComplementPreconditioner::MFEMSchurComplementPreconditioner(
                                                                    : SchurType::DIAG_SCHUR),
     _velocity_block(getParam<unsigned int>("velocity_block")),
     _pressure_block(getParam<unsigned int>("pressure_block")),
+    _velocity_var(getParam<VariableName>("velocity_variable")),
+    _pressure_var(getParam<VariableName>("pressure_variable")),
     _sign(getParam<mfem::real_t>("scale"))
 {
   ConstructSolver();
@@ -119,18 +125,40 @@ MFEMSchurComplementPreconditioner::UpdateSchurOperator(const mfem::Operator & /*
                             : _equation_system->GetHBlocks();
 
   const auto nblocks = static_cast<unsigned int>(blocks.NumRows());
-  if (_velocity_block >= nblocks || _pressure_block >= nblocks)
+  unsigned int u_blk = _velocity_block;
+  unsigned int p_blk = _pressure_block;
+  const auto & trial_vars = _equation_system->GetTrialVarNames();
+  if (!_velocity_var.empty())
+  {
+    auto it = std::find(trial_vars.begin(), trial_vars.end(), _velocity_var);
+    if (it == trial_vars.end())
+      mooseError("MFEMSchurComplementPreconditioner: velocity_variable '",
+                 _velocity_var,
+                 "' not found in EquationSystem.");
+    u_blk = static_cast<unsigned int>(std::distance(trial_vars.begin(), it));
+  }
+  if (!_pressure_var.empty())
+  {
+    auto it = std::find(trial_vars.begin(), trial_vars.end(), _pressure_var);
+    if (it == trial_vars.end())
+      mooseError("MFEMSchurComplementPreconditioner: pressure_variable '",
+                 _pressure_var,
+                 "' not found in EquationSystem.");
+    p_blk = static_cast<unsigned int>(std::distance(trial_vars.begin(), it));
+  }
+
+  if (u_blk >= nblocks || p_blk >= nblocks)
     mooseError("MFEMSchurComplementPreconditioner block indices (",
-               _velocity_block,
+               u_blk,
                ", ",
-               _pressure_block,
+               p_blk,
                ") out of range for system with ",
                nblocks,
                " blocks.");
 
   if (_schur_type == SchurType::MASS_MATRIX)
   {
-    auto * p_fespace = _equation_system->GetTestFESpaces().at(_pressure_block);
+    auto * p_fespace = _equation_system->GetTestFESpaces().at(p_blk);
     mfem::ParBilinearForm mp(p_fespace);
     if (isParamValid("viscosity"))
     {
@@ -153,10 +181,10 @@ MFEMSchurComplementPreconditioner::UpdateSchurOperator(const mfem::Operator & /*
   }
   else
   {
-    const auto * A = blocks(_velocity_block, _velocity_block);
-    const auto * B = blocks(_pressure_block, _velocity_block);
-    const auto * Bt = blocks(_velocity_block, _pressure_block);
-    const auto * C = blocks(_pressure_block, _pressure_block);
+    const auto * A = blocks(u_blk, u_blk);
+    const auto * B = blocks(p_blk, u_blk);
+    const auto * Bt = blocks(u_blk, p_blk);
+    const auto * C = blocks(p_blk, p_blk);
 
     if (!A || !B || !Bt)
       mooseError("MFEMSchurComplementPreconditioner 'diag_schur' requires non-null A, B, and B^T "

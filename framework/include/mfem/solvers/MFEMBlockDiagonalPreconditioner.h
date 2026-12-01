@@ -33,6 +33,7 @@ protected:
 
 private:
   const std::vector<MFEMSolverName> _block_solver_names;
+  const std::vector<VariableName> _variable_names;
   std::vector<std::shared_ptr<Moose::MFEM::LinearSolverBase>> _block_solvers;
   mfem::Array<int> _offsets;
   std::unique_ptr<mfem::BlockDiagonalPreconditioner> _bprec;

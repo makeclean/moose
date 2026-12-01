@@ -24,7 +24,9 @@ MFEMCNSTimeDerivativeKernel::validParams()
 }
 
 MFEMCNSTimeDerivativeKernel::MFEMCNSTimeDerivativeKernel(const InputParameters & parameters)
-  : MFEMKernel(parameters)
+  : MFEMKernel(parameters),
+    _var_dot_name(
+        getMFEMProblem().getProblemData().time_derivative_map.getTimeDerivativeName(_test_var_name))
 {
 }
 

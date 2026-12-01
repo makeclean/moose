@@ -4,9 +4,7 @@
     dim = 2
     nx = 6
     ny = 6
-    xmin = 0.0
     xmax = 1.0
-    ymin = 0.0
     ymax = 1.0
   []
 []
@@ -134,8 +132,8 @@
   [schur_p]
     type = MFEMSchurComplementPreconditioner
     schur_type = diag_schur
-    velocity_block = 0
-    pressure_block = 1
+    velocity_variable = velocity
+    pressure_variable = pressure
   []
   [amg_T]
     type = MFEMHypreBoomerAMG
@@ -143,6 +141,7 @@
   []
   [block_prec]
     type = MFEMBlockLowerTriangularPreconditioner
+    variables = 'velocity pressure temperature'
     blocks = 'amg_u schur_p amg_T'
   []
   [fgmres]

@@ -29,6 +29,8 @@ MFEMINSEnergyTimeDerivativeKernel::validParams()
 MFEMINSEnergyTimeDerivativeKernel::MFEMINSEnergyTimeDerivativeKernel(
     const InputParameters & parameters)
   : MFEMKernel(parameters),
+    _var_dot_name(getMFEMProblem().getProblemData().time_derivative_map.getTimeDerivativeName(
+        _test_var_name)),
     _rho(getScalarCoefficient("density")),
     _cp(getScalarCoefficient("specific_heat")),
     _rho_cp(_rho, _cp)

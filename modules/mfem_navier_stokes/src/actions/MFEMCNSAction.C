@@ -121,7 +121,6 @@ MFEMCNSAction::act()
     {
       auto td = _factory.getValidParams("MFEMCNSTimeDerivativeKernel");
       td.set<VariableName>("variable") = u_name;
-      td.set<VariableName>("trial_variable") = "d" + u_name + "_dt";
       problem.addKernel("MFEMCNSTimeDerivativeKernel", _name + "_time_deriv", td);
     }
   }

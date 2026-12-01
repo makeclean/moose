@@ -57,12 +57,17 @@ MFEMBlockDiagonalPreconditioner::validParams()
                              "mfem::BlockDiagonalPreconditioner for multi-variable MFEM systems.");
   params.addRequiredParam<std::vector<MFEMSolverName>>(
       "blocks", "List of MFEM solver/preconditioner names, one per variable block.");
+  params.addParam<std::vector<VariableName>>(
+      "variables",
+      {},
+      "Optional variable names corresponding to 'blocks' (order-independent mapping).");
   return params;
 }
 
 MFEMBlockDiagonalPreconditioner::MFEMBlockDiagonalPreconditioner(const InputParameters & parameters)
   : Moose::MFEM::LinearSolverBase(parameters),
-    _block_solver_names(getParam<std::vector<MFEMSolverName>>("blocks"))
+    _block_solver_names(getParam<std::vector<MFEMSolverName>>("blocks")),
+    _variable_names(getParam<std::vector<VariableName>>("variables"))
 {
   ConstructSolver();
 }
@@ -102,11 +107,24 @@ MFEMBlockDiagonalPreconditioner::UpdateBlockOperator(const mfem::Operator & op)
   _offsets = eq_offsets;
   _bprec = std::make_unique<mfem::BlockDiagonalPreconditioner>(_offsets);
 
+  const auto & trial_vars = _equation_system->GetTrialVarNames();
   _block_solvers.resize(nblocks);
   for (const auto i : make_range(nblocks))
   {
+    unsigned int solver_idx = i;
+    if (!_variable_names.empty())
+    {
+      auto it = std::find(_variable_names.begin(), _variable_names.end(), trial_vars.at(i));
+      if (it == _variable_names.end())
+        paramError("variables",
+                   "Variable '",
+                   trial_vars.at(i),
+                   "' from EquationSystem not listed in 'variables'.");
+      solver_idx = static_cast<unsigned int>(std::distance(_variable_names.begin(), it));
+    }
+
     auto & child = getMFEMProblem().getMFEMObject<Moose::MFEM::LinearSolverBase>(
-        "Moose::MFEM::SolverBase", _block_solver_names[i]);
+        "Moose::MFEM::SolverBase", _block_solver_names[solver_idx]);
     _block_solvers[i] =
         std::static_pointer_cast<Moose::MFEM::LinearSolverBase>(child.getSharedPtr());
 

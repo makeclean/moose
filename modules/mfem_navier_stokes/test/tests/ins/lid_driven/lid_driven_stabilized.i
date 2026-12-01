@@ -4,9 +4,7 @@
     dim = 2
     nx = 8
     ny = 8
-    xmin = 0.0
     xmax = 1.0
-    ymin = 0.0
     ymax = 1.0
   []
 []
@@ -42,7 +40,7 @@
 [Functions]
   [lid_vel]
     type = ParsedVectorFunction
-    expression_x = '1.0'
+    expression_x = 'if(y > 0.999, 16.0 * x * x * (1.0 - x) * (1.0 - x), 0.0)'
     expression_y = '0.0'
   []
 []
@@ -82,15 +80,10 @@
 []
 
 [BCs]
-  [walls]
-    type = MFEMINSNoSlipBC
-    variable = velocity
-    boundary = 'bottom left right'
-  []
-  [lid]
+  [walls_and_lid]
     type = MFEMINSInflowBC
     variable = velocity
-    boundary = 'top'
+    boundary = 'bottom left right top'
     velocity = lid_vel
   []
   [p_pin]
@@ -109,11 +102,12 @@
   [schur_p]
     type = MFEMSchurComplementPreconditioner
     schur_type = diag_schur
-    velocity_block = 0
-    pressure_block = 1
+    velocity_variable = velocity
+    pressure_variable = pressure
   []
   [block_prec]
     type = MFEMBlockLowerTriangularPreconditioner
+    variables = 'velocity pressure'
     blocks = 'amg_u schur_p'
   []
   [fgmres]
@@ -126,7 +120,7 @@
   []
   [newton]
     type = MFEMNewtonNonlinearSolver
-    max_its = 30
+    max_its = 25
     rel_tol = 1e-8
     abs_tol = 1e-10
     line_search = backtracking

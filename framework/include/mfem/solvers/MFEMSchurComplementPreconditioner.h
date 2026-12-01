@@ -43,6 +43,8 @@ private:
   SchurType _schur_type;
   const unsigned int _velocity_block;
   const unsigned int _pressure_block;
+  const VariableName _velocity_var;
+  const VariableName _pressure_var;
   const mfem::real_t _sign;
 
   std::shared_ptr<Moose::MFEM::LinearSolverBase> _inner_solver;

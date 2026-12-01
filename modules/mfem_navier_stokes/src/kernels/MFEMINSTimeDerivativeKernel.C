@@ -25,7 +25,10 @@ MFEMINSTimeDerivativeKernel::validParams()
 }
 
 MFEMINSTimeDerivativeKernel::MFEMINSTimeDerivativeKernel(const InputParameters & parameters)
-  : MFEMKernel(parameters), _rho(getScalarCoefficient("density"))
+  : MFEMKernel(parameters),
+    _var_dot_name(getMFEMProblem().getProblemData().time_derivative_map.getTimeDerivativeName(
+        _test_var_name)),
+    _rho(getScalarCoefficient("density"))
 {
 }
 
