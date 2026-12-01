@@ -13,6 +13,8 @@
 #include "libmesh/int_range.h"
 #include <cmath>
 
+using libMesh::make_range;
+
 namespace Moose::MFEM
 {
 
@@ -56,12 +58,8 @@ INSStabilizationIntegrator::AssembleElementVector(
     }
 
   const mfem::real_t h = computeElementSize(el_u, Tr);
-  const mfem::IntegrationRule * ir = IntRule;
-  if (!ir)
-  {
-    const int order = 3 * std::max(el_u.GetOrder(), el_p.GetOrder()) + Tr.OrderGrad(&el_u);
-    ir = &mfem::IntRules.Get(el_u.GetGeomType(), order);
-  }
+  const int order = 3 * std::max(el_u.GetOrder(), el_p.GetOrder()) + Tr.OrderGrad(&el_u);
+  const mfem::IntegrationRule * ir = &mfem::IntRules.Get(el_u.GetGeomType(), order);
 
   mfem::Vector shape_u(nd_u);
   mfem::DenseMatrix dshape_u(nd_u, sdim), dshape_p(nd_p, sdim);
@@ -182,12 +180,8 @@ INSStabilizationIntegrator::AssembleElementGrad(
       }
 
   const mfem::real_t h = computeElementSize(el_u, Tr);
-  const mfem::IntegrationRule * ir = IntRule;
-  if (!ir)
-  {
-    const int order = 3 * std::max(el_u.GetOrder(), el_p.GetOrder()) + Tr.OrderGrad(&el_u);
-    ir = &mfem::IntRules.Get(el_u.GetGeomType(), order);
-  }
+  const int order = 3 * std::max(el_u.GetOrder(), el_p.GetOrder()) + Tr.OrderGrad(&el_u);
+  const mfem::IntegrationRule * ir = &mfem::IntRules.Get(el_u.GetGeomType(), order);
 
   mfem::Vector shape_u(nd_u);
   mfem::DenseMatrix dshape_u(nd_u, sdim), dshape_p(nd_p, sdim);

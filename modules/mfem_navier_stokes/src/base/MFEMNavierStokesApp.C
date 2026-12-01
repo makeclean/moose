@@ -31,10 +31,10 @@ MFEMNavierStokesApp::MFEMNavierStokesApp(const InputParameters & parameters) : M
 }
 
 void
-MFEMNavierStokesApp::registerAll(Factory & f, ActionFactory & af, Syntax & s)
+MFEMNavierStokesApp::registerAll(Factory & f, ActionFactory & af, Syntax & syntax)
 {
-  FluidPropertiesApp::registerAll(f, af, s);
-  HeatTransferApp::registerAll(f, af, s);
+  FluidPropertiesApp::registerAll(f, af, syntax);
+  HeatTransferApp::registerAll(f, af, syntax);
 
   Registry::registerObjectsTo(f, {"MFEMNavierStokesApp"});
   Registry::registerActionsTo(af, {"MFEMNavierStokesApp"});

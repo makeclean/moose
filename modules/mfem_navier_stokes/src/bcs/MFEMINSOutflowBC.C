@@ -26,16 +26,14 @@ MFEMINSOutflowBC::validParams()
 }
 
 MFEMINSOutflowBC::MFEMINSOutflowBC(const InputParameters & parameters)
-  : MFEMIntegratedBC(parameters),
-    _p_out(getScalarCoefficient("pressure")),
-    _neg_p_out(-1.0, _p_out)
+  : MFEMIntegratedBC(parameters), _p_out(getScalarCoefficient("pressure"))
 {
 }
 
 mfem::LinearFormIntegrator *
 MFEMINSOutflowBC::createLFIntegrator()
 {
-  return new mfem::BoundaryNormalLFIntegrator(_neg_p_out);
+  return new mfem::VectorBoundaryFluxLFIntegrator(_p_out, -1.0);
 }
 
 #endif

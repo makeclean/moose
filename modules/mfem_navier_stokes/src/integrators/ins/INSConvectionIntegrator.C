@@ -12,6 +12,8 @@
 #include "INSConvectionIntegrator.h"
 #include "libmesh/int_range.h"
 
+using libMesh::make_range;
+
 namespace Moose::MFEM
 {
 

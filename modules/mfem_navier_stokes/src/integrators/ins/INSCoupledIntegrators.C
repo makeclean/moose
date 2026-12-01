@@ -10,8 +10,11 @@
 #ifdef MOOSE_MFEM_ENABLED
 
 #include "INSCoupledIntegrators.h"
+#include "MooseError.h"
 #include "libmesh/int_range.h"
 #include <cmath>
+
+using libMesh::make_range;
 
 namespace Moose::MFEM
 {

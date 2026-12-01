@@ -15,6 +15,8 @@
 #include "libmesh/int_range.h"
 #include <cmath>
 
+using libMesh::make_range;
+
 using namespace Moose::MFEM::CNS;
 
 namespace

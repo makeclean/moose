@@ -28,7 +28,6 @@ public:
 
 protected:
   mfem::Coefficient & _p_out;
-  mfem::ProductCoefficient _neg_p_out;
 };
 
 #endif

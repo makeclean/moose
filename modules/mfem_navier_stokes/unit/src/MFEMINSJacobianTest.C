@@ -17,6 +17,8 @@
 #include "libmesh/int_range.h"
 #include <cmath>
 
+using libMesh::make_range;
+
 namespace
 {
 /// Helper: verify single-variable NonlinearFormIntegrator exact Jacobian against central FD.

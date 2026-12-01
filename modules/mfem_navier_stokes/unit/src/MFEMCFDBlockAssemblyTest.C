@@ -18,6 +18,8 @@
 #include "libmesh/int_range.h"
 #include <cmath>
 
+using libMesh::make_range;
+
 TEST(MFEMCFDBlockAssemblyTest, StokesTaylorHoodBlockLowerTriangularSolve)
 {
   mfem::Mesh serial_mesh = mfem::Mesh::MakeCartesian2D(4, 4, mfem::Element::QUADRILATERAL);

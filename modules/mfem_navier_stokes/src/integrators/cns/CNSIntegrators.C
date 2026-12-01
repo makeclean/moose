@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cmath>
 
+using libMesh::make_range;
+
 namespace Moose::MFEM::CNS
 {
 
