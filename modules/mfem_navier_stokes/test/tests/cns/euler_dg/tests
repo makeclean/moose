@@ -1,0 +1,35 @@
+[Tests]
+  design = 'MFEMCNSEulerKernel.md MFEMCNSEulerDGKernel.md MFEMCNSBoundaryBC.md MFEMCNSAction.md'
+  [euler_dg_rusanov]
+    type = CSVDiff
+    input = euler_channel_dg.i
+    csvdiff = 'euler_channel_dg_csv_probe_0002.csv'
+    requirement = 'The system shall preserve a uniform 2D supersonic Euler flow in L2/DG conservative variables using the Rusanov Riemann flux and MFEMCNSAction.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    restep = false
+  []
+  [euler_dg_hllc]
+    type = CSVDiff
+    input = euler_channel_dg.i
+    cli_args = 'Modules/MFEMNavierStokes/Compressible/flux=hllc BCs/inlet/flux=hllc Outputs/csv/file_base=euler_dg_hllc'
+    csvdiff = 'euler_dg_hllc_probe_0002.csv'
+    requirement = 'The system shall preserve a uniform 2D supersonic Euler flow in L2/DG conservative variables using the HLLC Riemann flux.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    restep = false
+  []
+  [euler_dg_roe]
+    type = CSVDiff
+    input = euler_channel_dg.i
+    cli_args = 'Modules/MFEMNavierStokes/Compressible/flux=roe BCs/inlet/flux=roe Outputs/csv/file_base=euler_dg_roe'
+    csvdiff = 'euler_dg_roe_probe_0002.csv'
+    requirement = 'The system shall preserve a uniform 2D supersonic Euler flow in L2/DG conservative variables using the Roe Riemann flux with Harten entropy fix.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    restep = false
+  []
+[]

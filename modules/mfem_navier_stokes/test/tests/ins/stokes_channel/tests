@@ -1,0 +1,34 @@
+[Tests]
+  design = 'MFEMINSViscousKernel.md MFEMINSMassKernel.md MFEMINSGradPressureKernel.md MFEMINSAction.md'
+  [stokes_poiseuille_laplace]
+    type = CSVDiff
+    input = stokes_channel.i
+    csvdiff = 'stokes_channel_csv_centerline_0001.csv'
+    requirement = 'The system shall solve steady 2D Poiseuille Stokes channel flow in Laplace viscous form using Taylor-Hood (Q2-Q1) elements and a native MFEM FGMRES + block lower-triangular Schur preconditioner.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    abs_zero = 1e-8
+  []
+  [stokes_poiseuille_traction]
+    type = CSVDiff
+    input = stokes_channel.i
+    cli_args = 'Kernels/viscous/form=traction Outputs/csv/file_base=stokes_channel_traction'
+    csvdiff = 'stokes_channel_traction_centerline_0001.csv'
+    requirement = 'The system shall solve steady 2D Poiseuille Stokes channel flow in traction (symmetric gradient) viscous form matching the analytical Poiseuille solution.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    abs_zero = 1e-8
+  []
+  [stokes_poiseuille_action]
+    type = CSVDiff
+    input = stokes_channel_action.i
+    csvdiff = 'stokes_channel_action_csv_centerline_0001.csv'
+    requirement = 'The system shall configure steady 2D Poiseuille Stokes channel flow via the Modules/MFEMNavierStokes/Incompressible convenience action.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    abs_zero = 1e-8
+  []
+[]

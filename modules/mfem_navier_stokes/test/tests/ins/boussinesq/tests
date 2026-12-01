@@ -1,0 +1,13 @@
+[Tests]
+  design = 'MFEMINSBoussinesqKernel.md MFEMINSEnergyAdvectionKernel.md'
+  [boussinesq_natural_convection]
+    type = CSVDiff
+    input = boussinesq_cavity.i
+    csvdiff = 'boussinesq_cavity_csv_midline_0001.csv'
+    requirement = 'The system shall solve coupled 3-block (velocity, pressure, temperature) Boussinesq natural convection using ParBlockNonlinearForm and variable-mapped block lower-triangular preconditioning.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+    rel_err = 1e-5
+  []
+[]
