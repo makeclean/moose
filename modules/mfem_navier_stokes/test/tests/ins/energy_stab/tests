@@ -1,0 +1,14 @@
+[Tests]
+  design = 'MFEMINSEnergyStabilizationKernel.md'
+  [energy_front]
+    type = CSVDiff
+    input = energy_front.i
+    csvdiff = OutputData/energy_front.csv
+    requirement = 'The system shall stabilize the advection of a sharp temperature front so that '
+                  'the L2 error against the exact advected profile stays small and free of '
+                  'cell-Peclet-number oscillations.'
+    capabilities = 'mfem'
+    compute_devices = 'cpu'
+    recover = false
+  []
+[]

@@ -10,6 +10,7 @@
 #ifdef MOOSE_MFEM_ENABLED
 
 #include "INSStabilizationIntegrator.h"
+#include "INSStabilizationUtils.h"
 #include "libmesh/int_range.h"
 #include <cmath>
 
@@ -17,24 +18,6 @@ using libMesh::make_range;
 
 namespace Moose::MFEM
 {
-
-namespace
-{
-/// Compute characteristic element length h_e = (Vol)^{1/dim} from element transformation.
-mfem::real_t
-computeElementSize(const mfem::FiniteElement & el, mfem::ElementTransformation & Tr)
-{
-  const mfem::IntegrationRule & ir = mfem::IntRules.Get(el.GetGeomType(), Tr.OrderW());
-  mfem::real_t vol = 0.0;
-  for (const auto q : make_range(ir.GetNPoints()))
-  {
-    const mfem::IntegrationPoint & ip = ir.IntPoint(q);
-    Tr.SetIntPoint(&ip);
-    vol += ip.weight * Tr.Weight();
-  }
-  return std::pow(std::max(vol, 1e-30), 1.0 / static_cast<mfem::real_t>(el.GetDim()));
-}
-} // namespace
 
 void
 INSStabilizationIntegrator::AssembleElementVector(
