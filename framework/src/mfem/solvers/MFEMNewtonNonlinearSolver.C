@@ -41,6 +41,17 @@ DampedNewtonSolver::SetBacktracking(unsigned int max_its,
 mfem::real_t
 DampedNewtonSolver::ComputeScalingFactor(const mfem::Vector & x, const mfem::Vector & b) const
 {
+  // A failed inner linear solve leaves the Newton update meaningless, and applying it can make
+  // the next residual non-finite, which MFEM treats as a fatal error. Interrupt the Newton
+  // iteration instead, as PETSc SNES does by default for a failed linear solve.
+  if (const auto * linear_solver = dynamic_cast<const mfem::IterativeSolver *>(prec))
+    if (!linear_solver->GetConverged())
+    {
+      if (print_options.warnings)
+        mfem::out << "Newton: linear solve did not converge, interrupting the iteration.\n";
+      return 0.0;
+    }
+
   if (_ls_max_its == 0)
     return _damping_factor;
 

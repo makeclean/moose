@@ -25,15 +25,25 @@
 
   # TODO: replace the placeholder issue number with the tracked issue before opening the PR.
   [MFEMTimeStepCutback]
-    design = 'MFEMTransient.md syntax/Executioner/TimeSteppers/index.md'
+    design = 'MFEMTransient.md MFEMNewtonNonlinearSolver.md syntax/Executioner/TimeSteppers/index.md'
     issues = '#XXXXX'
     requirement = 'The system shall reject an MFEM transient step whose nonlinear solve does not '
-                  'converge and retry it with a smaller time step'
+                  'converge, including when its inner linear solve fails, and retry it with a '
+                  'smaller time step'
     [restore]
       type = CSVDiff
       input = 'cutback.i'
       csvdiff = 'cutback_temperature_0001.csv cutback_temperature_0002.csv'
       detail = 'reproducing the trajectory of a run started directly at the reduced time step, and'
+      capabilities = 'mfem'
+      compute_devices = 'cpu'
+      restep = false
+    []
+    [linear_solve_failure]
+      type = CSVDiff
+      input = 'cutback_linear.i'
+      csvdiff = 'cutback_linear_temperature_0001.csv cutback_linear_temperature_0002.csv'
+      detail = 'when the inner linear solve fails, and'
       capabilities = 'mfem'
       compute_devices = 'cpu'
       restep = false

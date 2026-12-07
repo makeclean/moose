@@ -42,7 +42,8 @@ public:
    * backtracking this is the constant damping factor. With backtracking it is the first trial
    * step t, starting from the damping factor, satisfying
    * ||F(x - t c) - b|| <= (1 - sufficient_decrease * t) * ||F(x) - b||,
-   * or 0 if no trial step satisfies it, which interrupts the Newton iteration.
+   * or 0 if no trial step satisfies it, which interrupts the Newton iteration. Returns 0 as well
+   * when the inner linear solve that produced the update did not converge.
    */
   mfem::real_t ComputeScalingFactor(const mfem::Vector & x, const mfem::Vector & b) const override;
 

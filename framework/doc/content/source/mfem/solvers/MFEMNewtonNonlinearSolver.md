@@ -7,7 +7,9 @@
 Defines and builds an `mfem::NewtonSolver` to solve nonlinear MFEM equation systems.
 
 This solver requires Jacobian information from the MFEM operator and uses the externally configured
-MFEM linear solver for the inner linear solves.
+MFEM linear solver for the inner linear solves. A Newton iteration is interrupted, and the solve
+reported as not converged, when that linear solve does not converge, rather than applying an update
+computed from an unconverged solve.
 
 ## Damping and line search
 
