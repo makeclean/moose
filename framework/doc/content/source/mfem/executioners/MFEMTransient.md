@@ -14,6 +14,10 @@ the desired device and assembly level to use during problem set-up and solution 
 Currently, only simulations with an implicit backwards Euler time integrator are supported.
 However, the [TimeStepper](/TimeSteppers/index.md) system is fully supported providing wide choice for the timestep(s) `dt`.
 
+A step whose nonlinear solve does not converge is rejected and retried from the last accepted
+state with a smaller `dt`, as configured by the `cutback_factor_at_failure` parameter of the
+time stepper. If `dt` is already at `dtmin`, the run aborts.
+
 ## Example Input File Syntax
 
 !listing test/tests/mfem/kernels/heattransfer.i block=Executioner

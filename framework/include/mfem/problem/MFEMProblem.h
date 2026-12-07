@@ -52,6 +52,18 @@ public:
   virtual void syncSolutions(Direction) override {}
 
   /**
+   * Snapshot the MFEM grid function state after advancing MOOSE state, so that a rejected time
+   * step can be rolled back by restoreSolutions().
+   */
+  virtual void advanceState() override;
+
+  /**
+   * Restore the MFEM grid functions captured by the most recent advanceState(), in addition to
+   * the base class restore, so that a rejected time step falls back to the last accepted state.
+   */
+  virtual void restoreSolutions() override;
+
+  /**
    * Overwritten mesh() method from base MooseMesh to retrieve the correct mesh type, in this case
    * MFEMMesh.
    */
@@ -462,6 +474,12 @@ protected:
    * Aggregated MFEM-side state for meshes, spaces, variables, coefficients, and solvers.
    */
   MFEMProblemData _problem_data;
+
+  /**
+   * True vectors of every real MFEM grid function as captured by advanceState(), used to restore
+   * the last accepted state when a time step is rejected.
+   */
+  std::map<std::string, mfem::Vector> _saved_true_solutions;
 
   /**
    * The numeric representation currently active for this problem.

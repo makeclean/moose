@@ -40,6 +40,10 @@ public:
   /// Solve the operator for the provided right-hand side and solution vector.
   void Mult(const mfem::Vector & rhs, mfem::Vector & x) { GetSolver().Mult(rhs, x); }
 
+  /// Returns whether the last solve performed by the wrapped solver converged. Solvers that do
+  /// not expose an iterative convergence status, such as direct solvers, report convergence.
+  virtual bool HasConverged();
+
 protected:
   /// Update the solver following any changes to the weak form it is responsible for solving.
   /// Default no-op.

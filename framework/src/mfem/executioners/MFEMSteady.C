@@ -72,7 +72,11 @@ MFEMSteady::execute()
   }
   _mfem_problem.execute(EXEC_TIMESTEP_BEGIN);
 
-  _last_solve_converged = _mfem_problem_solve.solve();
+  // MFEMProblemSolve now reports whether the solve converged. MFEMSteady has no cutback mechanism
+  // and does not yet report solve failures, so keep the executioner's historical successful-exit
+  // behaviour; the failure status is consumed by MFEMTransient's time step cutback instead.
+  _mfem_problem_solve.solve();
+  _last_solve_converged = true;
 
   _mfem_problem.computeIndicators();
   _mfem_problem.computeMarkers();

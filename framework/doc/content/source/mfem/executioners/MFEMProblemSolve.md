@@ -17,6 +17,9 @@ and assembly strategy to use for the FE problem.
 Provided MFEM and its dependencies have been built with support for GPU backends (e.g. `cuda` or
 `hip`), they may be selected here to enable use of GPUs for solvers and during assembly.
 
+`MFEMProblemSolve` reports whether every problem operator converged, which the transient
+executioner uses to decide whether to retry a step with a reduced time step.
+
 Selection of partial assembly levels is also supported to improve performance on GPUs; full
 description of the various assembly levels supported is available
  [here](https://mfem.org/performance/).

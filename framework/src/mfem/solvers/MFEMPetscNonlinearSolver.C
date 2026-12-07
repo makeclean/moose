@@ -75,6 +75,14 @@ MFEMPetscNonlinearSolver::ConstructSolver()
   _solver = std::move(solver);
 }
 
+bool
+MFEMPetscNonlinearSolver::HasConverged()
+{
+  if (auto * solver = dynamic_cast<mfem::PetscNonlinearSolver *>(_solver.get()))
+    return solver->GetConverged();
+  return Moose::MFEM::SolverBase::HasConverged();
+}
+
 void
 MFEMPetscNonlinearSolver::SetLinearSolver(mfem::Solver &)
 {

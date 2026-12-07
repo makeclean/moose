@@ -48,7 +48,10 @@ MFEMTransient::init()
 void
 MFEMTransient::takeStep(Real input_dt)
 {
-  _dt_old = _dt;
+  // Only record dt as the previous accepted step size when the previous step converged, so a
+  // rejected step is retried with the cutback dt rather than the dt that failed.
+  if (lastSolveConverged())
+    _dt_old = _dt;
 
   if (input_dt == -1.0)
     _dt = computeConstrainedDT();

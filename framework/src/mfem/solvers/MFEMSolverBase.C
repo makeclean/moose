@@ -39,6 +39,14 @@ SolverBase::SetOperator(const mfem::Operator & op)
   UpdateEquationSystemContext();
   SetOperatorImpl(op);
 }
+
+bool
+SolverBase::HasConverged()
+{
+  if (auto * iterative_solver = dynamic_cast<mfem::IterativeSolver *>(_solver.get()))
+    return iterative_solver->GetConverged();
+  return true;
+}
 } // namespace Moose::MFEM
 
 #endif

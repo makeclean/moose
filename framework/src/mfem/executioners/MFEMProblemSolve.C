@@ -38,10 +38,15 @@ MFEMProblemSolve::MFEMProblemSolve(
 bool
 MFEMProblemSolve::solve()
 {
+  bool converged = true;
+
   if (_mfem_problem.shouldSolve())
   {
     for (const auto & problem_operator : _problem_operators)
+    {
       problem_operator->Solve();
+      converged &= problem_operator->LastSolveConverged();
+    }
 
     // Short-circuit evaluation guarantees we only do one of p- or h-refinement between solves
     while (_mfem_problem.pRefine() || _mfem_problem.hRefine())
@@ -60,13 +65,20 @@ MFEMProblemSolve::solve()
 
       // Solve again
       for (const auto & problem_operator : _problem_operators)
+      {
         problem_operator->Solve();
+        converged &= problem_operator->LastSolveConverged();
+      }
     }
   }
 
-  _mfem_problem.displaceMesh();
+  // A failed displacement solve leaves a non-converged iterate in the displacement grid function.
+  // Moving the mesh with it would corrupt the nodes, and restoring solutions cannot undo that, so
+  // only displace after a converged solve.
+  if (converged)
+    _mfem_problem.displaceMesh();
 
-  return true;
+  return converged;
 }
 
 #endif

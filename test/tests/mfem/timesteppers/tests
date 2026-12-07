@@ -22,4 +22,31 @@
       restep = false
     []
   []
+
+  # TODO: replace the placeholder issue number with the tracked issue before opening the PR.
+  [MFEMTimeStepCutback]
+    design = 'MFEMTransient.md syntax/Executioner/TimeSteppers/index.md'
+    issues = '#XXXXX'
+    requirement = 'The system shall reject an MFEM transient step whose nonlinear solve does not '
+                  'converge and retry it with a smaller time step'
+    [restore]
+      type = CSVDiff
+      input = 'cutback.i'
+      csvdiff = 'cutback_temperature_0001.csv cutback_temperature_0002.csv'
+      detail = 'reproducing the trajectory of a run started directly at the reduced time step, and'
+      capabilities = 'mfem'
+      compute_devices = 'cpu'
+      restep = false
+    []
+    [dtmin_abort]
+      type = RunException
+      input = 'cutback.i'
+      cli_args = 'Executioner/dtmin=5e-3'
+      expect_err = 'Solve failed and timestep already at or below dtmin, cannot continue!'
+      detail = 'aborting once the time step cannot be cut back below the minimum.'
+      capabilities = 'mfem'
+      compute_devices = 'cpu'
+      restep = false
+    []
+  []
 []

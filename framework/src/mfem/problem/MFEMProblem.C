@@ -107,6 +107,36 @@ MFEMProblem::execute(const ExecFlagType & exec_type)
 }
 
 void
+MFEMProblem::advanceState()
+{
+  ExternalProblem::advanceState();
+
+  // Snapshot the true-DoF vectors so that a rejected time step can be rolled back. This runs
+  // before each step and is skipped after a failed step, so the snapshot holds the last accepted
+  // state. The true DoFs are derived from the grid function rather than read from its true-vector
+  // alias, because the alias only tracks the state once a solve has distributed the solution to
+  // it, while the grid function always holds the current state, including initial conditions.
+  for (const auto & [name, gridfunction] : _problem_data.gridfunctions)
+    gridfunction->GetTrueDofs(_saved_true_solutions[name]);
+}
+
+void
+MFEMProblem::restoreSolutions()
+{
+  ExternalProblem::restoreSolutions();
+
+  for (const auto & [name, saved] : _saved_true_solutions)
+  {
+    auto * const gridfunction = _problem_data.gridfunctions.Get(name);
+    mooseAssert(saved.Size() == gridfunction->GetTrueVector().Size(),
+                "Saved true vector size does not match grid function true vector size for '" +
+                    name + "'.");
+    gridfunction->GetTrueVector() = saved;
+    gridfunction->SetFromTrueVector();
+  }
+}
+
+void
 MFEMProblem::setMesh()
 {
   auto pmesh = mesh().getMFEMParMeshPtr();

@@ -76,7 +76,7 @@ ProblemOperatorBase::SetTrialVariablesFromTrueVectors()
   }
 }
 
-void
+bool
 ProblemOperatorBase::SolveWithOperator(mfem::Operator & system_operator,
                                        mfem::Operator & linear_operator,
                                        const mfem::Vector & rhs,
@@ -99,6 +99,7 @@ ProblemOperatorBase::SolveWithOperator(mfem::Operator & system_operator,
 
     nonlinear_solver.SetOperator(system_operator);
     nonlinear_solver.Mult(rhs, x);
+    _last_solve_converged = nonlinear_solver.HasConverged();
   }
   // Linear solver path for linear problems.
   else
@@ -109,7 +110,10 @@ ProblemOperatorBase::SolveWithOperator(mfem::Operator & system_operator,
     auto & linear_solver = *_problem_data.jacobian_solver;
     linear_solver.SetOperator(linear_operator);
     linear_solver.Mult(rhs, x);
+    _last_solve_converged = linear_solver.HasConverged();
   }
+
+  return _last_solve_converged;
 }
 
 } // namespace Moose::MFEM

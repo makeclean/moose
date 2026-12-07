@@ -28,8 +28,7 @@ public:
 
   /**
    * Solve routine provided by this object.
-   * @return True if solver is converged. Currently, this always will return true for
-   * MFEMProblemSolve.
+   * @return True if every MFEM problem operator solve converged.
    */
   virtual bool solve() override;
 

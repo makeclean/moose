@@ -66,6 +66,9 @@ public:
   virtual void Init();
   virtual void Solve() = 0;
 
+  /// Returns whether the most recent call to SolveWithOperator() reported convergence.
+  bool LastSolveConverged() const { return _last_solve_converged; }
+
   mfem::Array<int> _block_true_offsets_test;
   mfem::Array<int> _block_true_offsets_trial;
 
@@ -78,13 +81,14 @@ public:
 
 protected:
   /// Solve the current system operator using the configured nonlinear and linear solvers
-  void SolveWithOperator(mfem::Operator & system_operator,
+  /// @return Whether the solver reported convergence.
+  bool SolveWithOperator(mfem::Operator & system_operator,
                          mfem::Operator & linear_operator,
                          const mfem::Vector & rhs,
                          mfem::Vector & x);
 
   /// Solve the current system operator using system_operator.GetGradient(x) as the linear operator
-  void
+  bool
   SolveWithOperator(mfem::Operator & system_operator, const mfem::Vector & rhs, mfem::Vector & x)
   {
     return SolveWithOperator(system_operator, system_operator.GetGradient(x), rhs, x);
@@ -101,6 +105,9 @@ protected:
   std::vector<mfem::ParGridFunction *> _trial_variables;
   std::vector<mfem::ParGridFunction *> _test_variables;
   mfem::Vector * _trial_true_vector = nullptr;
+
+  /// Convergence status of the most recent call to SolveWithOperator().
+  bool _last_solve_converged = true;
 };
 }
 
